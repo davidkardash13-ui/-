@@ -1,0 +1,1620 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#f3efe8">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Тихий компас</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Onest:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f3efe8;
+      --bg-warm: #ebe4d9;
+      --surface: rgba(255, 252, 247, 0.92);
+      --surface-solid: #fffcf7;
+      --text: #2c2824;
+      --text-soft: #7a7268;
+      --text-muted: #a39a8f;
+      --sage: #7d8f6e;
+      --sage-deep: #5f7052;
+      --sage-glow: rgba(125, 143, 110, 0.22);
+      --rose: #c9a99e;
+      --rose-soft: #ead9d2;
+      --rose-glow: rgba(201, 169, 158, 0.25);
+      --sand: #d4c4b0;
+      --border: rgba(44, 40, 36, 0.07);
+      --shadow-sm: 0 2px 12px rgba(44, 40, 36, 0.04);
+      --shadow-md: 0 8px 32px rgba(44, 40, 36, 0.08);
+      --shadow-lg: 0 20px 60px rgba(44, 40, 36, 0.1);
+      --radius: 20px;
+      --nav-h: 72px;
+      --safe-b: env(safe-area-inset-bottom, 0px);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Onest', sans-serif;
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--text);
+      background: var(--bg);
+      min-height: 100dvh;
+      -webkit-font-smoothing: antialiased;
+      padding-bottom: calc(var(--nav-h) + var(--safe-b) + 8px);
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3 {
+      font-family: 'Fraunces', serif;
+      font-weight: 500;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+
+    /* Ambient background */
+    .ambient {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .ambient__orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.55;
+      animation: drift 22s ease-in-out infinite;
+    }
+    .ambient__orb--1 {
+      width: 340px; height: 340px;
+      background: radial-gradient(circle, var(--sage-glow), transparent 70%);
+      top: -80px; right: -60px;
+    }
+    .ambient__orb--2 {
+      width: 280px; height: 280px;
+      background: radial-gradient(circle, var(--rose-glow), transparent 70%);
+      bottom: 15%; left: -80px;
+      animation-delay: -8s;
+    }
+    .ambient__orb--3 {
+      width: 200px; height: 200px;
+      background: radial-gradient(circle, rgba(212, 196, 176, 0.35), transparent 70%);
+      top: 45%; right: 10%;
+      animation-delay: -14s;
+    }
+    @keyframes drift {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(20px, -15px) scale(1.05); }
+      66% { transform: translate(-15px, 10px) scale(0.97); }
+    }
+
+    .app-wrap { position: relative; z-index: 1; }
+
+    .screen { display: none; }
+    .screen.active {
+      display: block;
+      animation: screenIn 0.5s var(--ease) both;
+    }
+    @keyframes screenIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .page { max-width: 440px; margin: 0 auto; padding: 0 20px; }
+
+    /* ── Onboarding ── */
+    .onboarding {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 40px 20px calc(40px + var(--safe-b));
+    }
+
+    .brand { text-align: center; margin-bottom: 36px; }
+    .brand__icon {
+      width: 72px; height: 72px;
+      margin: 0 auto 20px;
+      background: var(--surface-solid);
+      border-radius: 28px 28px 28px 8px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: rotate(-4deg);
+      animation: iconFloat 4s ease-in-out infinite;
+    }
+    @keyframes iconFloat {
+      0%, 100% { transform: rotate(-4deg) translateY(0); }
+      50% { transform: rotate(-2deg) translateY(-6px); }
+    }
+    .brand__icon svg { width: 36px; height: 36px; }
+    .brand h1 { font-size: 2.5rem; margin-bottom: 8px; }
+    .brand__sub {
+      font-size: 0.95rem;
+      color: var(--text-soft);
+      font-weight: 300;
+      letter-spacing: 0.01em;
+    }
+
+    .welcome-card {
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 24px 24px 24px 6px;
+      padding: 28px;
+      margin-bottom: 32px;
+      box-shadow: var(--shadow-sm);
+    }
+    .welcome-card__hello {
+      font-family: 'Fraunces', serif;
+      font-size: 1.15rem;
+      margin-bottom: 16px;
+      color: var(--text);
+    }
+    .welcome-card p {
+      color: var(--text-soft);
+      font-size: 0.92rem;
+      margin-bottom: 14px;
+    }
+    .welcome-card p:last-child { margin-bottom: 0; }
+    .welcome-list {
+      list-style: none;
+      margin: 16px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .welcome-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 0.88rem;
+      color: var(--text-soft);
+      line-height: 1.5;
+    }
+    .welcome-list__dot {
+      flex-shrink: 0;
+      width: 6px; height: 6px;
+      margin-top: 8px;
+      background: var(--sage);
+      border-radius: 50%;
+    }
+
+    .section-title {
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .time-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .time-grid .span-full { grid-column: 1 / -1; }
+
+    /* Unique button shapes */
+    .btn-time {
+      position: relative;
+      background: var(--surface-solid);
+      border: 1.5px solid var(--border);
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--text);
+      cursor: pointer;
+      padding: 16px;
+      transition: all 0.3s var(--ease);
+      overflow: hidden;
+    }
+    .btn-time::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, var(--sage), var(--sage-deep));
+      opacity: 0;
+      transition: opacity 0.3s var(--ease);
+    }
+    .btn-time span { position: relative; z-index: 1; }
+    .btn-time:nth-child(1) { border-radius: 16px 16px 6px 16px; }
+    .btn-time:nth-child(2) { border-radius: 16px 6px 16px 16px; }
+    .btn-time:nth-child(3) { border-radius: 6px 16px 16px 16px; }
+    .btn-time:nth-child(4) { border-radius: 16px 16px 16px 6px; }
+    .btn-time.span-full { border-radius: 6px 20px 20px 20px; padding: 14px; font-weight: 400; color: var(--text-soft); }
+    .btn-time:hover { border-color: var(--rose-soft); transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+    .btn-time.selected { border-color: transparent; color: white; transform: translateY(-2px); box-shadow: 0 8px 24px var(--sage-glow); }
+    .btn-time.selected::before { opacity: 1; }
+
+    .custom-time { display: none; margin-top: 12px; }
+    .custom-time.show { display: block; animation: screenIn 0.35s var(--ease); }
+    .custom-time input {
+      width: 100%;
+      padding: 16px 18px;
+      border: 1.5px solid var(--border);
+      border-radius: 6px 18px 18px 18px;
+      font-family: inherit;
+      font-size: 1rem;
+      background: var(--surface-solid);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .custom-time input:focus { border-color: var(--sage); }
+
+    .btn-start {
+      width: 100%;
+      margin-top: 24px;
+      padding: 18px 28px;
+      border: none;
+      background: linear-gradient(135deg, var(--sage) 0%, var(--sage-deep) 100%);
+      color: white;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 500;
+      cursor: pointer;
+      border-radius: 20px 20px 20px 6px;
+      box-shadow: 0 8px 28px var(--sage-glow);
+      transition: all 0.3s var(--ease);
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-start::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, transparent 40%, rgba(255,255,255,0.15));
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .btn-start:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 12px 36px var(--sage-glow); }
+    .btn-start:hover:not(:disabled)::after { opacity: 1; }
+    .btn-start:active:not(:disabled) { transform: translateY(0); }
+    .btn-start:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+
+    .btn-ghost {
+      display: block;
+      width: 100%;
+      margin-top: 14px;
+      padding: 12px;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+    .btn-ghost:hover { color: var(--sage-deep); }
+
+    /* ── Header ── */
+    .app-header {
+      padding: 28px 0 8px;
+    }
+    .app-header__row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .app-header h1 { font-size: 1.75rem; }
+    .app-header__date {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+      text-transform: capitalize;
+    }
+    .header-icon {
+      flex-shrink: 0;
+      width: 44px; height: 44px;
+      background: var(--surface-solid);
+      border-radius: 14px 14px 14px 4px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .header-icon svg { width: 22px; height: 22px; }
+
+    .topic-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 16px;
+      padding: 8px 16px 8px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px 20px 20px 20px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--sage-deep);
+      box-shadow: var(--shadow-sm);
+    }
+    .topic-pill__emoji { font-size: 1rem; }
+
+    /* ── Daily card ── */
+    .daily-card {
+      margin: 20px 0 24px;
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 24px 24px 8px 24px;
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+
+    .practice-block {
+      padding: 22px 24px;
+      border-bottom: 1px solid var(--border);
+      opacity: 0;
+      animation: blockIn 0.5s var(--ease) forwards;
+    }
+    .practice-block:last-child { border-bottom: none; }
+    .practice-block:nth-child(1) { animation-delay: 0.05s; }
+    .practice-block:nth-child(2) { animation-delay: 0.12s; }
+    .practice-block:nth-child(3) { animation-delay: 0.19s; }
+    .practice-block:nth-child(4) { animation-delay: 0.26s; }
+
+    @keyframes blockIn {
+      from { opacity: 0; transform: translateX(-8px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .practice-block--quote { background: linear-gradient(135deg, rgba(125,143,110,0.06), transparent); }
+    .practice-block--question { background: linear-gradient(135deg, transparent, rgba(201,169,158,0.08)); }
+
+    .practice-block__head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .practice-block__icon {
+      width: 32px; height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.95rem;
+      border-radius: 10px 10px 10px 3px;
+      background: var(--surface-solid);
+      box-shadow: var(--shadow-sm);
+    }
+    .practice-block--quote .practice-block__icon { background: rgba(125,143,110,0.12); }
+    .practice-block--task .practice-block__icon { border-radius: 10px 3px 10px 10px; }
+    .practice-block--hint .practice-block__icon { border-radius: 3px 10px 10px 10px; background: rgba(212,196,176,0.2); }
+    .practice-block--question .practice-block__icon { border-radius: 10px 10px 3px 10px; background: rgba(201,169,158,0.15); }
+
+    .practice-block__label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+    .practice-block__text {
+      font-size: 0.95rem;
+      color: var(--text);
+      line-height: 1.7;
+    }
+    .practice-block--quote .practice-block__text {
+      font-family: 'Fraunces', serif;
+      font-size: 1.12rem;
+      font-style: italic;
+      line-height: 1.55;
+      color: var(--text);
+    }
+
+    /* ── Action buttons ── */
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .action-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 16px 12px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-solid);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text-soft);
+      cursor: pointer;
+      transition: all 0.3s var(--ease);
+      overflow: hidden;
+    }
+    .action-btn__icon { font-size: 1.05rem; transition: transform 0.3s var(--ease); }
+    .action-btn:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+    .action-btn:hover .action-btn__icon { transform: scale(1.15); }
+    .action-btn:active { transform: translateY(-1px); }
+
+    .action-btn--done {
+      border-radius: 18px 6px 18px 18px;
+      border-color: rgba(125,143,110,0.2);
+    }
+    .action-btn--done:hover { border-color: var(--sage); color: var(--sage-deep); background: rgba(125,143,110,0.06); }
+
+    .action-btn--save {
+      border-radius: 6px 18px 18px 18px;
+      border-color: rgba(212,196,176,0.4);
+    }
+    .action-btn--save:hover { border-color: var(--sand); color: var(--text); background: rgba(212,196,176,0.12); }
+
+    .action-btn--chat {
+      border-radius: 18px 18px 6px 18px;
+      border-color: rgba(201,169,158,0.3);
+    }
+    .action-btn--chat:hover { border-color: var(--rose); color: #9a7a70; background: rgba(201,169,158,0.08); }
+
+    .action-btn--skip {
+      grid-column: 1 / -1;
+      border-radius: 6px 22px 22px 22px;
+      padding: 14px;
+      font-weight: 400;
+      color: var(--text-muted);
+      background: transparent;
+      border-style: dashed;
+    }
+    .action-btn--skip:hover {
+      border-style: solid;
+      border-color: var(--border);
+      color: var(--text-soft);
+      background: var(--surface);
+    }
+
+    /* Ripple */
+    .action-btn .ripple {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(125,143,110,0.2);
+      transform: scale(0);
+      animation: ripple 0.6s ease-out;
+      pointer-events: none;
+    }
+    @keyframes ripple {
+      to { transform: scale(4); opacity: 0; }
+    }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed;
+      bottom: calc(var(--nav-h) + var(--safe-b) + 20px);
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: var(--text);
+      color: var(--surface-solid);
+      padding: 14px 24px;
+      border-radius: 6px 20px 20px 20px;
+      font-size: 0.88rem;
+      max-width: calc(100% - 40px);
+      text-align: center;
+      opacity: 0;
+      transition: all 0.45s var(--ease);
+      z-index: 200;
+      pointer-events: none;
+      box-shadow: var(--shadow-lg);
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ── Bottom nav ── */
+    nav.bottom-nav {
+      position: fixed;
+      bottom: calc(12px + var(--safe-b));
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 32px);
+      max-width: 400px;
+      height: 60px;
+      background: rgba(255, 252, 247, 0.88);
+      backdrop-filter: blur(20px) saturate(1.4);
+      border: 1px solid rgba(255,255,255,0.6);
+      border-radius: 22px 22px 22px 8px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      padding: 6px;
+      gap: 4px;
+      z-index: 100;
+    }
+    nav.bottom-nav button {
+      flex: 1;
+      background: none;
+      border: none;
+      border-radius: 14px 14px 14px 5px;
+      font-family: inherit;
+      font-size: 0.62rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 6px 2px;
+      transition: all 0.3s var(--ease);
+      position: relative;
+      min-width: 0;
+    }
+    nav.bottom-nav button .nav-icon {
+      font-size: 1.1rem;
+      transition: transform 0.3s var(--ease);
+    }
+    nav.bottom-nav button.active {
+      background: linear-gradient(135deg, rgba(125,143,110,0.15), rgba(125,143,110,0.08));
+      color: var(--sage-deep);
+    }
+    nav.bottom-nav button.active .nav-icon { transform: scale(1.1); }
+    nav.bottom-nav button:not(.active):hover { color: var(--text-soft); }
+
+    /* ── Archive ── */
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 16px;
+      margin-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .filter-bar::-webkit-scrollbar { display: none; }
+
+    .filter-chip {
+      flex-shrink: 0;
+      padding: 10px 16px;
+      background: var(--surface-solid);
+      border: 1px solid var(--border);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--text-soft);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.25s var(--ease);
+    }
+    .filter-chip:nth-child(odd) { border-radius: 14px 6px 14px 14px; }
+    .filter-chip:nth-child(even) { border-radius: 6px 14px 14px 14px; }
+    .filter-chip.active {
+      background: var(--sage);
+      border-color: var(--sage);
+      color: white;
+      box-shadow: 0 4px 16px var(--sage-glow);
+    }
+
+    .archive-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px 18px 6px 18px;
+      padding: 18px 20px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.3s var(--ease);
+      box-shadow: var(--shadow-sm);
+    }
+    .archive-item:hover {
+      transform: translateX(4px);
+      border-color: var(--rose-soft);
+      box-shadow: var(--shadow-md);
+    }
+    .archive-item__meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+    .archive-item__status {
+      padding: 3px 10px;
+      border-radius: 6px 12px 12px 12px;
+      font-size: 0.72rem;
+      background: var(--bg-warm);
+    }
+    .archive-item__status.done { background: rgba(125,143,110,0.15); color: var(--sage-deep); }
+    .archive-item__quote {
+      font-family: 'Fraunces', serif;
+      font-size: 1.05rem;
+      font-style: italic;
+      line-height: 1.45;
+      color: var(--text);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 56px 24px;
+    }
+    .empty-state__icon {
+      width: 64px; height: 64px;
+      margin: 0 auto 20px;
+      background: var(--surface-solid);
+      border-radius: 20px 20px 20px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      box-shadow: var(--shadow-sm);
+    }
+    .empty-state p { color: var(--text-soft); font-size: 0.9rem; max-width: 260px; margin: 0 auto; }
+
+    /* ── Notes ── */
+    .note-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px 6px 20px 20px;
+      padding: 20px;
+      margin-bottom: 12px;
+      position: relative;
+      box-shadow: var(--shadow-sm);
+      transition: box-shadow 0.3s;
+    }
+    .note-item:focus-within { box-shadow: var(--shadow-md); border-color: var(--rose-soft); }
+    .note-item__meta {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      padding-right: 28px;
+    }
+    .note-item__row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 0.9rem;
+      color: var(--text-soft);
+      line-height: 1.55;
+    }
+    .note-item__tag {
+      flex-shrink: 0;
+      width: 24px; height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      border-radius: 6px 8px 8px 8px;
+      background: var(--bg-warm);
+    }
+    .note-item textarea {
+      width: 100%;
+      min-height: 72px;
+      margin-top: 12px;
+      padding: 14px 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 6px 16px 16px 16px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      resize: vertical;
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .note-item textarea:focus { border-color: var(--sage); }
+    .note-item textarea::placeholder { color: var(--text-muted); }
+
+    .note-delete {
+      position: absolute;
+      top: 16px; right: 16px;
+      width: 28px; height: 28px;
+      background: var(--bg-warm);
+      border: none;
+      border-radius: 8px 8px 8px 3px;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+    .note-delete:hover { background: var(--rose-soft); color: var(--text); }
+
+    /* ── Support ── */
+    .support-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px 20px 6px 20px;
+      padding: 24px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.3s var(--ease), box-shadow 0.3s;
+    }
+    .support-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .support-card h3 {
+      font-size: 1.1rem;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .support-card h3::before {
+      content: '';
+      width: 4px; height: 18px;
+      background: linear-gradient(to bottom, var(--sage), var(--rose));
+      border-radius: 2px;
+    }
+    .support-card p {
+      color: var(--text-soft);
+      font-size: 0.88rem;
+      margin-bottom: 16px;
+      line-height: 1.6;
+    }
+    .support-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 18px;
+      background: rgba(125,143,110,0.08);
+      border: 1px solid rgba(125,143,110,0.15);
+      border-radius: 6px 16px 16px 16px;
+      color: var(--sage-deep);
+      font-weight: 500;
+      font-size: 0.85rem;
+      text-decoration: none;
+      transition: all 0.25s var(--ease);
+    }
+    .support-link:hover { background: rgba(125,143,110,0.15); transform: translateX(4px); }
+
+    /* ── About ── */
+    .about-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px 24px 8px 24px;
+      padding: 28px 26px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-md);
+      position: relative;
+      overflow: hidden;
+    }
+    .about-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--sage), var(--rose), var(--sand));
+    }
+    .about-card__head {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .about-card__avatar {
+      flex-shrink: 0;
+      width: 56px; height: 56px;
+      background: linear-gradient(135deg, rgba(125,143,110,0.18), rgba(201,169,158,0.22));
+      border-radius: 18px 18px 18px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Fraunces', serif;
+      font-size: 1.5rem;
+      color: var(--sage-deep);
+      box-shadow: var(--shadow-sm);
+    }
+    .about-card__name {
+      font-family: 'Fraunces', serif;
+      font-size: 1.45rem;
+      font-weight: 500;
+      color: var(--text);
+      line-height: 1.2;
+    }
+    .about-card__role {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      letter-spacing: 0.02em;
+    }
+    .about-card__lead {
+      font-family: 'Fraunces', serif;
+      font-size: 1.08rem;
+      font-style: italic;
+      line-height: 1.6;
+      color: var(--text);
+      margin-bottom: 20px;
+      padding-left: 16px;
+      border-left: 2px solid var(--rose-soft);
+    }
+    .about-card__body p {
+      font-size: 0.88rem;
+      color: var(--text-soft);
+      line-height: 1.75;
+      margin-bottom: 14px;
+    }
+    .about-card__body p:last-child { margin-bottom: 0; }
+    .about-card__closing {
+      margin-top: 20px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+    .about-card__closing p {
+      font-size: 0.88rem;
+      color: var(--text);
+      line-height: 1.7;
+      margin-bottom: 16px;
+    }
+    .about-channel {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 20px;
+      background: linear-gradient(135deg, var(--sage) 0%, var(--sage-deep) 100%);
+      color: white;
+      font-weight: 500;
+      font-size: 0.85rem;
+      text-decoration: none;
+      border-radius: 6px 18px 18px 18px;
+      box-shadow: 0 6px 20px var(--sage-glow);
+      transition: all 0.3s var(--ease);
+    }
+    .about-channel:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 28px var(--sage-glow);
+    }
+
+    .settings-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .settings-row:last-of-type { border-bottom: none; }
+    .settings-row label { font-size: 0.88rem; color: var(--text); }
+    .settings-row input[type="time"] {
+      border: 1px solid var(--border);
+      border-radius: 6px 12px 12px 12px;
+      padding: 8px 12px;
+      font-family: inherit;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .btn-settings {
+      padding: 8px 16px;
+      background: var(--surface-solid);
+      border: 1px solid var(--border);
+      border-radius: 6px 14px 14px 14px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      color: var(--text-soft);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-settings:hover { border-color: var(--sage); color: var(--sage-deep); }
+
+    /* ── Modal ── */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(44, 40, 36, 0.35);
+      backdrop-filter: blur(6px);
+      z-index: 300;
+      align-items: flex-end;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.35s var(--ease);
+    }
+    .modal-overlay.show {
+      display: flex;
+      opacity: 1;
+    }
+    .modal {
+      background: var(--surface-solid);
+      border-radius: 28px 28px 0 0;
+      padding: 12px 24px calc(32px + var(--safe-b));
+      width: 100%;
+      max-width: 440px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      transform: translateY(100%);
+      transition: transform 0.45s var(--ease);
+      box-shadow: 0 -20px 60px rgba(44,40,36,0.12);
+    }
+    .modal-overlay.show .modal { transform: translateY(0); }
+    .modal__handle {
+      width: 36px; height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      margin: 0 auto 20px;
+    }
+    .modal h2 { font-size: 1.5rem; margin-bottom: 16px; padding-right: 40px; }
+    .modal-close {
+      position: absolute;
+      top: 20px; right: 20px;
+      width: 36px; height: 36px;
+      background: var(--bg-warm);
+      border: none;
+      border-radius: 10px 10px 10px 3px;
+      font-size: 1.2rem;
+      cursor: pointer;
+      color: var(--text-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+    .modal-close:hover { background: var(--rose-soft); color: var(--text); }
+    .modal .practice-block { padding: 16px 0; border-bottom: 1px solid var(--border); animation: none; opacity: 1; }
+    .modal .practice-block:last-child { border-bottom: none; }
+
+    .how-steps { list-style: none; }
+    .how-steps li {
+      display: flex;
+      gap: 16px;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .how-steps li:last-child { border-bottom: none; }
+    .how-steps__num {
+      flex-shrink: 0;
+      width: 28px; height: 28px;
+      background: rgba(125,143,110,0.12);
+      color: var(--sage-deep);
+      border-radius: 8px 8px 8px 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .how-steps__body strong {
+      display: block;
+      font-family: 'Onest', sans-serif;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .how-steps__body span {
+      font-size: 0.85rem;
+      color: var(--text-soft);
+      line-height: 1.55;
+    }
+
+    @media (max-width: 380px) {
+      .action-btn { font-size: 0.76rem; padding: 14px 8px; }
+      .brand h1 { font-size: 2.1rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="ambient" aria-hidden="true">
+    <div class="ambient__orb ambient__orb--1"></div>
+    <div class="ambient__orb ambient__orb--2"></div>
+    <div class="ambient__orb ambient__orb--3"></div>
+  </div>
+
+  <div class="app-wrap">
+
+    <!-- ONBOARDING -->
+    <div id="screen-onboarding" class="screen">
+      <div class="onboarding page">
+        <div class="brand">
+          <div class="brand__icon">
+            <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="18" cy="18" r="14" stroke="#7d8f6e" stroke-width="1.5" opacity="0.4"/>
+              <circle cx="18" cy="18" r="2" fill="#7d8f6e"/>
+              <path d="M18 6 L20 16 L18 18 L16 16 Z" fill="#c9a99e"/>
+              <path d="M18 30 L16 20 L18 18 L20 20 Z" fill="#7d8f6e" opacity="0.5"/>
+            </svg>
+          </div>
+          <h1>Тихий компас</h1>
+          <p class="brand__sub">Мягкие практики самопознания</p>
+        </div>
+
+        <div class="welcome-card">
+          <div class="welcome-card__hello">Привет, я Нино 🩷</div>
+          <p>Это не про «стань лучшей версией себя».<br>Это про «вернись к той, которая уже есть».</p>
+          <ul class="welcome-list">
+            <li><span class="welcome-list__dot"></span>Короткое напоминание — без токсичного позитива</li>
+            <li><span class="welcome-list__dot"></span>Задание на 5–10 минут — слово, тело или тишина</li>
+            <li><span class="welcome-list__dot"></span>Подсказка — если нет сил, времени или настроения</li>
+            <li><span class="welcome-list__dot"></span>Один вопрос для себя — отвечать мне не нужно</li>
+          </ul>
+          <p>Нет штрафов за пропуск. Нет «должен». Нет идеала.<br>Только ты, твой ритм и моё тихое «я рядом».</p>
+        </div>
+
+        <p class="section-title">Время напоминания</p>
+        <div class="time-grid" id="time-grid">
+          <button class="btn-time" data-time="08:00"><span>08:00</span></button>
+          <button class="btn-time" data-time="12:00"><span>12:00</span></button>
+          <button class="btn-time" data-time="18:00"><span>18:00</span></button>
+          <button class="btn-time" data-time="21:00"><span>21:00</span></button>
+          <button class="btn-time span-full" data-time="custom"><span>Свой вариант</span></button>
+        </div>
+        <div class="custom-time" id="custom-time">
+          <input type="time" id="custom-time-input" value="09:00">
+        </div>
+        <button class="btn-start" id="btn-start" disabled>Начать путь</button>
+        <button class="btn-ghost" id="btn-how">Как это работает?</button>
+      </div>
+    </div>
+
+    <!-- TODAY -->
+    <div id="screen-today" class="screen">
+      <div class="page">
+        <header class="app-header">
+          <div class="app-header__row">
+            <div>
+              <h1>Тихий компас</h1>
+              <p class="app-header__date" id="today-date"></p>
+            </div>
+            <div class="header-icon">
+              <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#7d8f6e" stroke-width="1.2" opacity="0.5"/><path d="M12 4 L13 10 L12 12 L11 10 Z" fill="#c9a99e"/><circle cx="12" cy="12" r="1.5" fill="#7d8f6e"/></svg>
+            </div>
+          </div>
+          <div class="topic-pill" id="today-topic"><span class="topic-pill__emoji"></span><span class="topic-pill__text"></span></div>
+        </header>
+
+        <div class="daily-card" id="daily-card"></div>
+
+        <div class="actions">
+          <button class="action-btn action-btn--done" data-action="done">
+            <span class="action-btn__icon">✓</span> Отметить
+          </button>
+          <button class="action-btn action-btn--save" data-action="save">
+            <span class="action-btn__icon">📖</span> В заметки
+          </button>
+          <button class="action-btn action-btn--chat" data-action="chat">
+            <span class="action-btn__icon">💬</span> Закрытый чат
+          </button>
+          <button class="action-btn action-btn--skip" data-action="skip">
+            <span class="action-btn__icon">↻</span> Пропущу без чувства вины
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ARCHIVE -->
+    <div id="screen-archive" class="screen">
+      <div class="page">
+        <header class="app-header">
+          <h1>Архив</h1>
+          <p class="app-header__date">Все прошлые практики</p>
+        </header>
+        <div class="filter-bar" id="filter-bar"></div>
+        <div id="archive-list"></div>
+      </div>
+    </div>
+
+    <!-- NOTES -->
+    <div id="screen-notes" class="screen">
+      <div class="page">
+        <header class="app-header">
+          <h1>Заметки</h1>
+          <p class="app-header__date">Сохранённые практики и мысли</p>
+        </header>
+        <div id="notes-list"></div>
+      </div>
+    </div>
+
+    <!-- ABOUT -->
+    <div id="screen-about" class="screen">
+      <div class="page">
+        <header class="app-header">
+          <h1>Обо мне</h1>
+          <p class="app-header__date">Голос за «Тихим компасом»</p>
+        </header>
+        <article class="about-card">
+          <div class="about-card__head">
+            <div class="about-card__avatar">Н</div>
+            <div>
+              <div class="about-card__name">Нино</div>
+              <div class="about-card__role">Психолог · проводник · автор практик</div>
+            </div>
+          </div>
+          <p class="about-card__lead">Я не чиню, не спасаю и не даю готовых рецептов. Я держу пространство, где можно наконец выдохнуть, услышать себя и вернуть себе авторство жизни.</p>
+          <div class="about-card__body">
+            <p>Мой путь на стыке психологии, слова и телесного отклика. За последние годы я обучилась на психолога-консультанта, прошла курсы, курировала участников тренингов личностного роста, вела индивидуальные консультации, организовывала женские встречи и трансформационные игры, изучала психосоматику, астрологию и Дизайн Человека как инструменты самопознания.</p>
+            <p>Я верю, что мы не только «голова». Мы дыхание, живот, интуиция, усталость и надежда. Поэтому работаю через честный диалог, мягкие практики и внимание к тому, что действительно происходит внутри.</p>
+          </div>
+          <div class="about-card__closing">
+            <p>Если вы ищете не «коуча-мотиватора», а проводника, который будет рядом без оценок, давления и «ты должна» — мы точно на одной волне. Пишите, если откликается: обсудим, как я могу быть полезна вам или вашему проекту.</p>
+            <a href="https://t.me/ninoflos_psy" class="about-channel" target="_blank" rel="noopener">Мой канал в Telegram →</a>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <!-- SUPPORT -->
+    <div id="screen-support" class="screen">
+      <div class="page">
+        <header class="app-header">
+          <h1>Ещё</h1>
+          <p class="app-header__date">Контакты и настройки</p>
+        </header>
+
+        <div class="support-card" style="cursor:pointer" id="card-about">
+          <h3>Обо мне</h3>
+          <p>Меня зовут Нино. Я держу пространство, где можно выдохнуть и услышать себя.</p>
+          <span class="support-link">Читать →</span>
+        </div>
+        <div class="support-card">
+          <h3>Консультации с Нино</h3>
+          <p>Индивидуальная работа — когда хочется глубже и с живым присутствием.</p>
+          <a href="https://t.me/ninoflos_psy" class="support-link" id="link-consult" target="_blank" rel="noopener">Записаться →</a>
+        </div>
+        <div class="support-card">
+          <h3>Закрытый чат</h3>
+          <p>Тёплое пространство для тех, кто уже несколько дней с компасом.</p>
+          <a href="#" class="support-link" id="link-chat">Узнать больше →</a>
+        </div>
+        <div class="support-card">
+          <h3>Поддержать проект</h3>
+          <p>Если практики откликаются — можно поддержать донатом. Это необязательно.</p>
+          <a href="#" class="support-link" id="link-donate">Поддержать →</a>
+        </div>
+        <div class="support-card">
+          <h3>Настройки</h3>
+          <div class="settings-row">
+            <label for="settings-time">Время напоминания</label>
+            <input type="time" id="settings-time">
+          </div>
+          <div class="settings-row">
+            <label for="settings-notify">Уведомления</label>
+            <button class="btn-settings" id="settings-notify">Включить</button>
+          </div>
+          <button class="btn-ghost" id="btn-reset" style="margin-top:8px;text-align:left;padding-left:0;">Сбросить приложение</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <nav class="bottom-nav" id="bottom-nav" style="display:none;">
+    <button data-screen="today" class="active"><span class="nav-icon">🌿</span>Сегодня</button>
+    <button data-screen="archive"><span class="nav-icon">📖</span>Архив</button>
+    <button data-screen="notes"><span class="nav-icon">📝</span>Заметки</button>
+    <button data-screen="about"><span class="nav-icon">🩷</span>Нино</button>
+    <button data-screen="support"><span class="nav-icon">⚙</span>Ещё</button>
+  </nav>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="modal-overlay" id="modal">
+    <div class="modal" id="modal-content"></div>
+  </div>
+
+<script>
+const STORAGE_KEY = 'tyhiyCompass';
+
+const TOPICS = {
+  body:      { id: 'body',      emoji: '🌱', name: 'Тело и заземление',       day: 1 },
+  words:     { id: 'words',     emoji: '🗣️', name: 'Слова и границы',         day: 2 },
+  emotions:  { id: 'emotions',  emoji: '🌊', name: 'Эмоции и тишина',         day: 3 },
+  relations: { id: 'relations', emoji: '👥', name: 'Отражения и отношения',   day: 4 },
+  patterns:  { id: 'patterns',  emoji: '🔍', name: 'Паттерны и ресурсы',      day: 5 },
+  intuition: { id: 'intuition', emoji: '✨', name: 'Интуиция и образы',       day: 6 },
+  rest:      { id: 'rest',      emoji: '🌙', name: 'Отдых и интеграция',      day: 0 },
+};
+
+const DAY_TO_TOPIC = {};
+Object.values(TOPICS).forEach(t => { DAY_TO_TOPIC[t.day] = t.id; });
+
+const PRACTICES = [
+  { id: 'b1', topic: 'body', quote: 'Тело помнит то, что ум пытается забыть.', task: 'Встань босиком на пол. Почувствуй опору. Запиши: «Что моё тело просит прямо сейчас?»', hint: 'Если нет времени стоять 3 мин, просто положи руку на грудь и сделай 3 глубоких выдоха.', question: 'Где сегодня я игнорировал(а) сигнал тела?' },
+  { id: 'b2', topic: 'body', quote: 'Ты не обязан(а) быть сильным(ой) каждый день. Иногда достаточно просто остаться.', task: 'Положи ладонь на живот. Сделай 3 медленных выдоха. Спроси: «Что тебе сейчас нужно?» Запиши первые 3 слова, которые пришли. Без логики.', hint: 'Если нет сил даже на минуту: просто выдохни и скажи вслух: «Я здесь. Этого достаточно».', question: 'Где я сегодня сказал(а) «да», когда внутри было «нет»?' },
+  { id: 'b3', topic: 'body', quote: 'Заземление — это не метафора. Это когда стопы чувствуют пол.', task: 'Сожми и разожми кулаки 5 раз. Потом — пальцы ног в обуви или босиком. Заметь разницу между напряжением и отпусканием.', hint: 'Можно сделать только с кулаками, сидя. Этого достаточно.', question: 'Где в теле сейчас живёт напряжение, которое я не замечал(а)?' },
+  { id: 'w1', topic: 'words', quote: 'Границы — это не стены. Это двери, которые ты открываешь только тем, кто стучит бережно.', task: 'Напиши 3 фразы, которые ты говоришь себе, когда делаешь ошибку. Замени одну на ту, которую сказала бы подруге.', hint: 'Не нужно переписывать всё сразу. Достаточно заметить одну фразу и мягко её поправить.', question: 'Какую фразу я сегодня сказал(а) себе, которую не сказал(а) бы близкому?' },
+  { id: 'w2', topic: 'words', quote: 'То, что мы не говорим, остаётся внутри и учится жить своей жизнью.', task: 'Вспомни ситуацию сегодня, где ты промолчал(а). Что ты хотел(а) сказать? Запиши это в черновик. Отправлять не обязательно.', hint: 'Черновик — это безопасно. Ты не обязан(а) делиться. Ты просто возвращаешь себе голос.', question: 'Что я хотел(а) сказать, но не сказал(а)?' },
+  { id: 'w3', topic: 'words', quote: 'Слово «нет» — тоже форма заботы. О себе.', task: 'Вспомни одну ситуацию за неделю, где ты согласился(ась), хотя не хотел(а). Напиши одно предложение: «В следующий раз я могу сказать…»', hint: 'Не нужно планировать разговор. Достаточно одной фразы в заметках.', question: 'Где «да» сегодня стоило мне больше, чем «нет»?' },
+  { id: 'e1', topic: 'emotions', quote: 'Тишина — не отсутствие звука. Это присутствие себя.', task: 'Поставь таймер на 4 мин. Просто сиди. Наблюдай за дыханием. Если приходят мысли — отмечай: «это мысль», «это чувство».', hint: 'Если мозг шумит — включи фоновый шум дождя. Считай вдохи до 5.', question: 'Какое чувство я сегодня отодвинул(а) подальше?' },
+  { id: 'e2', topic: 'emotions', quote: 'Чувство, которому дают место, не управляет из тени.', task: 'Закрой глаза на 2 минуты. Спроси: «Что я чувствую прямо сейчас?» Назови это вслух или запиши одним словом. Без объяснений.', hint: 'Если слово не приходит — напиши «не знаю». Это тоже ответ.', question: 'Что я чувствую, когда никто не смотрит?' },
+  { id: 'e3', topic: 'emotions', quote: 'Слёзы — это не слабость. Это тело, которое наконец отпустило.', task: 'Положи руку на сердце. Спроси: «Что сейчас тяжело?» Не ищи решение — просто послушай ответ.', hint: 'Можно просто положить руку и подышать. Без вопросов. Этого достаточно.', question: 'Что я сегодня не позволил(а) себе почувствовать?' },
+  { id: 'r1', topic: 'relations', quote: 'Мы видим в других то, что носим в себе — иногда свет, иногда тень.', task: 'Вспомни человека, который сегодня или вчера тронул тебя. Что в нём откликнулось? Запиши одну строку.', hint: 'Не обязательно писать имя. Достаточно: «человек, который…»', question: 'Что этот человек показал мне обо мне?' },
+  { id: 'r2', topic: 'relations', quote: 'Близость начинается не с открытости. С честности с собой.', task: 'Подумай об одном разговоре на этой неделе. Где ты был(а) собой? Где — версией «как надо»? Запиши разницу.', hint: 'Достаточно одного примера. Без самокритики.', question: 'Где я сегодня был(а) настоящим(ей), а где — удобным(ой)?' },
+  { id: 'r3', topic: 'relations', quote: 'Зеркало не виновато в том, что мы видим.', task: 'Вспомни момент, когда тебя задело чужое слово. Спроси: «Что во мне это задело?» Запиши ответ.', hint: 'Если ответ не приходит — просто отметь: «это задело». Этого достаточно.', question: 'Что чужие слова сегодня показали мне о моих ранах?' },
+  { id: 'p1', topic: 'patterns', quote: 'Привычка — это выбор, который давно забыл, что его можно менять.', task: 'Замечай сегодня 1 раз, когда ты действуешь «по привычке», а не «по выбору». Запиши: что я делал? зачем?', hint: 'Один раз за день — уже достаточно. Не нужно ловить каждый паттерн.', question: 'Какой автоматизм сегодня включился без моего ведома?' },
+  { id: 'p2', topic: 'patterns', quote: 'Честность с собой — не приговор. Это начало.', task: 'Напиши одну вещь, которую ты делаешь «потому что так принято», хотя внутри не согласен(на). Без решений — только наблюдение.', hint: 'Можно начать с «Я замечаю, что…» — это мягче.', question: 'Где я живу по чужому сценарию?' },
+  { id: 'p3', topic: 'patterns', quote: 'Ресурс — это не «всегда быть на высоте». Это знать, где твоя опора.', task: 'Вспомни 3 момента за последнюю неделю, когда тебе было чуть легче. Что их объединяло? Запиши одно слово.', hint: 'Если три не приходят — достаточно одного.', question: 'Что помогает мне возвращаться к себе?' },
+  { id: 'i1', topic: 'intuition', quote: 'Интуиция шепчет. Ум кричит. Сегодня — послушай тишину между ними.', task: 'Нарисуй или опиши своё состояние сегодня в виде погоды. Без логики. Просто: «внутри туман», «ветер с переменным облачностью».', hint: 'Не умеешь рисовать — достаточно трёх слов.', question: 'Если бы моё состояние было пейзажем — каким?' },
+  { id: 'i2', topic: 'intuition', quote: 'Образы приходят не для расшифровки. А для контакта.', task: 'Закрой глаза. Представь место, где тебе спокойно — реальное или выдуманное. Опиши 3 детали: цвет, звук, запах.', hint: 'Если образ не приходит — опиши комнату, где ты сейчас. Тоже якорь.', question: 'Куда тянет моё воображение, когда я устаю?' },
+  { id: 'i3', topic: 'intuition', quote: 'Первый импульс часто честнее, чем второй — отредактированный.', task: 'Подумай о решении, которое предстоит принять. Запиши первую реакцию тела (тяжесть, лёгкость, сжатие). Не анализируй.', hint: 'Достаточно одного слова: «тяжело», «легко», «не знаю».', question: 'Что моё тело знает о решении, которое ум ещё не принял?' },
+  { id: 's1', topic: 'rest', quote: 'Отдых — не награда за продуктивность. Это условие жизни.', task: 'Выбери 1 действие из недели, которое отозвалось. Поблагодари себя за него. Ляг или сядь удобно. Скажи вслух: «Я здесь. Я достаточно».', hint: 'Если нет сил говорить вслух — про себя. Или просто выдох.', question: 'За что я могу поблагодарить себя на этой неделе?' },
+  { id: 's2', topic: 'rest', quote: 'Интеграция — это когда опыт становится частью, а не задачей.', task: 'Перечитай заметки за неделю (если есть). Или просто вспомни один момент контакта с собой. Запиши: «Я замечаю, что…»', hint: 'Нет заметок — вспомни одно задание, которое запомнилось. Этого достаточно.', question: 'Что изменилось во мне за эту неделю — пусть самое маленькое?' },
+  { id: 's3', topic: 'rest', quote: 'Воскресенье — не для итогов. Для дыхания.', task: '10 минут без телефона. Можно лежать, смотреть в окно, пить чай. Без цели. Просто быть.', hint: 'Если 10 минут много — начни с 3. Без таймера тоже можно.', question: 'Как я хочу провести остаток этого дня — для себя?' },
+];
+
+const RESPONSES = {
+  done: ['Спасибо, что вернулся к себе. Это уже шаг.', 'Ты был(а) здесь. Этого достаточно.', 'Я вижу тебя. Мягко и без оценок.'],
+  skip: ['Я слышу. Отдохни, когда будешь готов — я здесь.', 'Пропуск — тоже выбор. Без вины.', 'Сегодня не тот день — и это нормально. Я рядом.'],
+  save: ['Сохранено в заметки. Твоё.', 'Записано. Вернёшься, когда захочешь.'],
+};
+
+function loadState() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || null; }
+  catch { return null; }
+}
+function saveState(s) { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); }
+function initState() {
+  return { onboarded: false, notifyTime: '08:00', notifyEnabled: false, startDate: null, recentIds: [], history: [], notes: [], todayKey: null, todayPracticeId: null };
+}
+let state = loadState() || initState();
+
+function todayKey() { return new Date().toISOString().slice(0, 10); }
+function formatDate(d) { return d.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }); }
+function getTopicForToday() { return DAY_TO_TOPIC[new Date().getDay()]; }
+
+function pickPractice() {
+  const pool = PRACTICES.filter(p => p.topic === getTopicForToday());
+  const recent = state.recentIds || [];
+  const available = pool.filter(p => !recent.includes(p.id));
+  const pick = available.length ? available : pool;
+  return pick[Math.floor(Math.random() * pick.length)];
+}
+
+function ensureTodayPractice() {
+  const key = todayKey();
+  if (state.todayKey !== key) {
+    const practice = pickPractice();
+    state.todayKey = key;
+    state.todayPracticeId = practice.id;
+    state.recentIds = [practice.id, ...(state.recentIds || [])].slice(0, 3);
+    const entry = { date: key, practiceId: practice.id, topic: practice.topic, status: 'pending', ...practice };
+    const idx = state.history.findIndex(h => h.date === key);
+    if (idx >= 0) state.history[idx] = { ...state.history[idx], ...entry };
+    else state.history.unshift(entry);
+    saveState(state);
+  }
+}
+
+function getTodayEntry() { return state.history.find(h => h.date === todayKey()); }
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+function randomResponse(type) {
+  const arr = RESPONSES[type];
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function daysSinceStart() {
+  if (!state.startDate) return 0;
+  return Math.floor((new Date() - new Date(state.startDate)) / 86400000);
+}
+
+function practiceBlock(type, icon, label, text) {
+  return `<div class="practice-block practice-block--${type}">
+    <div class="practice-block__head">
+      <div class="practice-block__icon">${icon}</div>
+      <div class="practice-block__label">${label}</div>
+    </div>
+    <div class="practice-block__text">${text}</div>
+  </div>`;
+}
+
+function renderDaily() {
+  ensureTodayPractice();
+  const practice = PRACTICES.find(p => p.id === state.todayPracticeId);
+  const topic = TOPICS[practice.topic];
+
+  document.getElementById('today-date').textContent = formatDate(new Date());
+  document.querySelector('#today-topic .topic-pill__emoji').textContent = topic.emoji;
+  document.querySelector('#today-topic .topic-pill__text').textContent = topic.name;
+
+  document.getElementById('daily-card').innerHTML =
+    practiceBlock('quote', '🌿', 'Напоминание', practice.quote) +
+    practiceBlock('task', '📝', 'Задание на сегодня', practice.task) +
+    practiceBlock('hint', '💡', 'Подсказка', practice.hint) +
+    practiceBlock('question', '🌙', 'Вопрос для себя', practice.question);
+}
+
+function renderArchive(filter = 'all') {
+  const bar = document.getElementById('filter-bar');
+  bar.innerHTML = `<button class="filter-chip ${filter === 'all' ? 'active' : ''}" data-filter="all">Все</button>` +
+    Object.values(TOPICS).map(t =>
+      `<button class="filter-chip ${filter === t.id ? 'active' : ''}" data-filter="${t.id}">${t.emoji} ${t.name.split(' ')[0]}</button>`
+    ).join('');
+  bar.querySelectorAll('.filter-chip').forEach(btn => {
+    btn.addEventListener('click', () => renderArchive(btn.dataset.filter));
+  });
+
+  const list = document.getElementById('archive-list');
+  let items = [...state.history].sort((a, b) => b.date.localeCompare(a.date));
+  if (filter !== 'all') items = items.filter(i => i.topic === filter);
+
+  if (!items.length) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-state__icon">🌿</div><p>Пока пусто. Первая практика — сегодня.</p></div>`;
+    return;
+  }
+
+  list.innerHTML = items.map(item => {
+    const topic = TOPICS[item.topic];
+    const statusLabel = item.status === 'done' ? '✓ сделано' : item.status === 'skipped' ? 'пропуск' : '·';
+    const statusClass = item.status === 'done' ? 'done' : '';
+    const d = new Date(item.date + 'T12:00:00');
+    return `<div class="archive-item" data-id="${item.date}">
+      <div class="archive-item__meta">
+        <span>${d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })} · ${topic.emoji} ${topic.name}</span>
+        <span class="archive-item__status ${statusClass}">${statusLabel}</span>
+      </div>
+      <div class="archive-item__quote">${item.quote}</div>
+    </div>`;
+  }).join('');
+
+  list.querySelectorAll('.archive-item').forEach(el => {
+    el.addEventListener('click', () => openArchiveDetail(el.dataset.id));
+  });
+}
+
+function openArchiveDetail(dateKey) {
+  const item = state.history.find(h => h.date === dateKey);
+  if (!item) return;
+  const topic = TOPICS[item.topic];
+  openModal(`
+    <div class="modal__handle"></div>
+    <button class="modal-close" onclick="closeModal()">×</button>
+    <h2>${new Date(dateKey + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}</h2>
+    <div class="topic-pill" style="margin-bottom:8px"><span class="topic-pill__emoji">${topic.emoji}</span><span>${topic.name}</span></div>
+    ${practiceBlock('quote', '🌿', 'Напоминание', item.quote)}
+    ${practiceBlock('task', '📝', 'Задание', item.task)}
+    ${practiceBlock('hint', '💡', 'Подсказка', item.hint)}
+    ${practiceBlock('question', '🌙', 'Вопрос', item.question)}
+  `);
+}
+
+function renderNotes() {
+  const list = document.getElementById('notes-list');
+  if (!state.notes.length) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-state__icon">📝</div><p>Заметок пока нет. Сохрани практику кнопкой «В заметки».</p></div>`;
+    return;
+  }
+  list.innerHTML = state.notes.map((note, i) => {
+    const d = new Date(note.date + 'T12:00:00');
+    return `<div class="note-item">
+      <button class="note-delete" data-idx="${i}">×</button>
+      <div class="note-item__meta">${d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
+      <div class="note-item__row"><span class="note-item__tag">🌿</span><span>${note.quote}</span></div>
+      <div class="note-item__row"><span class="note-item__tag">📝</span><span>${note.task}</span></div>
+      <div class="note-item__row"><span class="note-item__tag">🌙</span><span>${note.question}</span></div>
+      <textarea placeholder="Твои мысли…" data-idx="${i}">${note.userText || ''}</textarea>
+    </div>`;
+  }).join('');
+
+  list.querySelectorAll('textarea').forEach(ta => {
+    ta.addEventListener('input', e => {
+      state.notes[+e.target.dataset.idx].userText = e.target.value;
+      saveState(state);
+    });
+  });
+  list.querySelectorAll('.note-delete').forEach(btn => {
+    btn.addEventListener('click', e => {
+      state.notes.splice(+e.target.dataset.idx, 1);
+      saveState(state);
+      renderNotes();
+    });
+  });
+}
+
+function openModal(html) {
+  const modal = document.getElementById('modal');
+  document.getElementById('modal-content').innerHTML = html;
+  modal.classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal() {
+  document.getElementById('modal').classList.remove('show');
+  document.body.style.overflow = '';
+}
+window.closeModal = closeModal;
+
+function showHowItWorks() {
+  openModal(`
+    <div class="modal__handle"></div>
+    <button class="modal-close" onclick="closeModal()">×</button>
+    <h2>Как это работает</h2>
+    <ul class="how-steps">
+      <li><span class="how-steps__num">1</span><div class="how-steps__body"><strong>Каждый день — новая практика</strong><span>Цитата, задание на 5–10 минут, подсказка и вопрос для себя. Без отчётов.</span></div></li>
+      <li><span class="how-steps__num">2</span><div class="how-steps__body"><strong>Тема зависит от дня недели</strong><span>Тело, слова, эмоции, отношения, паттерны, интуиция, отдых — мягкий ритм.</span></div></li>
+      <li><span class="how-steps__num">3</span><div class="how-steps__body"><strong>Кнопки — без давления</strong><span>Отметить, сохранить, пропустить. Любой выбор — правильный.</span></div></li>
+      <li><span class="how-steps__num">4</span><div class="how-steps__body"><strong>Архив и заметки</strong><span>Все прошлые практики сохраняются. Можно фильтровать по темам.</span></div></li>
+      <li><span class="how-steps__num">5</span><div class="how-steps__body"><strong>Напоминание</strong><span>Выбери время — приложение напомнит, когда захочешь вернуться к себе.</span></div></li>
+    </ul>
+  `);
+}
+
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  document.querySelectorAll('.bottom-nav button').forEach(b => {
+    b.classList.toggle('active', b.dataset.screen === name);
+  });
+  if (name === 'today') renderDaily();
+  if (name === 'archive') renderArchive();
+  if (name === 'notes') renderNotes();
+}
+
+function startApp() {
+  state.onboarded = true;
+  state.startDate = todayKey();
+  saveState(state);
+  document.getElementById('bottom-nav').style.display = 'flex';
+  showScreen('today');
+  scheduleNotification();
+}
+
+async function requestNotificationPermission() {
+  if (!('Notification' in window)) return false;
+  if (Notification.permission === 'granted') return true;
+  if (Notification.permission !== 'denied') return (await Notification.requestPermission()) === 'granted';
+  return false;
+}
+
+function scheduleNotification() {
+  if (!state.notifyEnabled || !state.notifyTime) return;
+  const [h, m] = state.notifyTime.split(':').map(Number);
+  const next = new Date();
+  next.setHours(h, m, 0, 0);
+  if (next <= new Date()) next.setDate(next.getDate() + 1);
+  clearTimeout(window._notifyTimer);
+  window._notifyTimer = setTimeout(() => {
+    if (Notification.permission === 'granted') {
+      new Notification('Тихий компас', { body: 'Пора на несколько минут тишины с собой.' });
+    }
+    scheduleNotification();
+  }, next - new Date());
+}
+
+function ripple(e) {
+  const btn = e.currentTarget;
+  const r = document.createElement('span');
+  r.className = 'ripple';
+  const rect = btn.getBoundingClientRect();
+  const size = Math.max(rect.width, rect.height);
+  r.style.width = r.style.height = size + 'px';
+  r.style.left = (e.clientX - rect.left - size / 2) + 'px';
+  r.style.top = (e.clientY - rect.top - size / 2) + 'px';
+  btn.appendChild(r);
+  setTimeout(() => r.remove(), 600);
+}
+
+function handleAction(action) {
+  ensureTodayPractice();
+  const practice = PRACTICES.find(p => p.id === state.todayPracticeId);
+  const entry = getTodayEntry();
+
+  if (action === 'done') {
+    if (entry) entry.status = 'done';
+    saveState(state);
+    showToast(randomResponse('done'));
+  } else if (action === 'skip') {
+    if (entry) entry.status = 'skipped';
+    saveState(state);
+    showToast(randomResponse('skip'));
+  } else if (action === 'save') {
+    if (!state.notes.some(n => n.date === todayKey())) {
+      state.notes.unshift({ date: todayKey(), quote: practice.quote, task: practice.task, question: practice.question, userText: '' });
+      saveState(state);
+    }
+    showToast(randomResponse('save'));
+  } else if (action === 'chat') {
+    const days = daysSinceStart();
+    if (days >= 7) {
+      openModal(`
+        <div class="modal__handle"></div>
+        <button class="modal-close" onclick="closeModal()">×</button>
+        <h2>Закрытый чат</h2>
+        <p style="color:var(--text-soft);margin-bottom:12px;line-height:1.6">Ты уже ${days} ${pluralDays(days)} с компасом. Это значит — ты умеешь возвращаться к себе.</p>
+        <p style="color:var(--text-soft);line-height:1.6">Тёплое пространство для тех, кому хочется делиться и слышать других. Без обязательств.</p>
+        <a href="#" class="support-link" style="margin-top:20px">Узнать подробнее →</a>
+      `);
+    } else {
+      openModal(`
+        <div class="modal__handle"></div>
+        <button class="modal-close" onclick="closeModal()">×</button>
+        <h2>Закрытый чат</h2>
+        <p style="color:var(--text-soft);line-height:1.6">Откроется через ${7 - days} ${pluralDays(7 - days)} — когда ты и компас немного познакомитесь.</p>
+        <p style="color:var(--text-soft);margin-top:12px;line-height:1.6">А пока — я здесь. Каждый день. Без спешки.</p>
+      `);
+    }
+  }
+}
+
+function pluralDays(n) {
+  const m10 = n % 10, m100 = n % 100;
+  if (m100 >= 11 && m100 <= 19) return 'дней';
+  if (m10 === 1) return 'день';
+  if (m10 >= 2 && m10 <= 4) return 'дня';
+  return 'дней';
+}
+
+let selectedTime = null;
+
+document.getElementById('time-grid').addEventListener('click', e => {
+  const chip = e.target.closest('.btn-time');
+  if (!chip) return;
+  document.querySelectorAll('#time-grid .btn-time').forEach(c => c.classList.remove('selected'));
+  chip.classList.add('selected');
+  const isCustom = chip.dataset.time === 'custom';
+  document.getElementById('custom-time').classList.toggle('show', isCustom);
+  selectedTime = isCustom ? document.getElementById('custom-time-input').value : chip.dataset.time;
+  document.getElementById('btn-start').disabled = false;
+});
+
+document.getElementById('custom-time-input').addEventListener('change', e => {
+  if (document.querySelector('#time-grid .btn-time[data-time="custom"]').classList.contains('selected')) {
+    selectedTime = e.target.value;
+  }
+});
+
+document.getElementById('btn-start').addEventListener('click', async () => {
+  state.notifyTime = selectedTime || '08:00';
+  const ok = await requestNotificationPermission();
+  state.notifyEnabled = ok;
+  saveState(state);
+  startApp();
+});
+
+document.getElementById('btn-how').addEventListener('click', showHowItWorks);
+
+document.getElementById('bottom-nav').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-screen]');
+  if (btn) showScreen(btn.dataset.screen);
+});
+
+document.getElementById('card-about').addEventListener('click', () => showScreen('about'));
+
+document.querySelectorAll('.action-btn').forEach(btn => {
+  btn.addEventListener('click', e => { ripple(e); handleAction(btn.dataset.action); });
+});
+
+document.getElementById('modal').addEventListener('click', e => {
+  if (e.target.id === 'modal') closeModal();
+});
+
+document.getElementById('settings-time').value = state.notifyTime || '08:00';
+document.getElementById('settings-time').addEventListener('change', e => {
+  state.notifyTime = e.target.value;
+  saveState(state);
+  scheduleNotification();
+});
+
+document.getElementById('settings-notify').addEventListener('click', async () => {
+  const ok = await requestNotificationPermission();
+  state.notifyEnabled = ok;
+  saveState(state);
+  document.getElementById('settings-notify').textContent = ok ? 'Включены ✓' : 'Не удалось';
+  if (ok) scheduleNotification();
+});
+
+document.getElementById('btn-reset').addEventListener('click', () => {
+  if (confirm('Сбросить все данные приложения?')) {
+    localStorage.removeItem(STORAGE_KEY);
+    location.reload();
+  }
+});
+
+if (state.onboarded) {
+  document.getElementById('bottom-nav').style.display = 'flex';
+  showScreen('today');
+  if (state.notifyEnabled) scheduleNotification();
+} else {
+  document.getElementById('screen-onboarding').classList.add('active');
+}
+</script>
+</body>
+</html>
